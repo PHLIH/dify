@@ -69,20 +69,25 @@ class FileGrantRepository:
                 session.flush()
             return end_user.id
 
-    def subject_exists(self, context: FileGrantContext) -> bool:
+    def get_subject(
+        self,
+        *,
+        tenant_id: str,
+        app_id: str,
+        session_id: str,
+    ) -> str | None:
         with self._session_factory() as session:
-            return (
-                session.scalar(
-                    select(EndUser.id)
-                    .where(
-                        EndUser.id == context.end_user_id,
-                        EndUser.tenant_id == context.tenant_id,
-                        EndUser.app_id == context.app_id,
-                        EndUser.type == EndUserType.APP_DEPLOY,
-                    )
-                    .limit(1)
+            return session.scalar(
+                select(EndUser.id)
+                .join(App, App.id == EndUser.app_id)
+                .where(
+                    EndUser.tenant_id == tenant_id,
+                    EndUser.app_id == app_id,
+                    App.tenant_id == tenant_id,
+                    EndUser.session_id == session_id,
+                    EndUser.type == EndUserType.APP_DEPLOY,
                 )
-                is not None
+                .limit(1)
             )
 
     def get_end_user(self, context: FileGrantContext) -> EndUser | None:
@@ -113,11 +118,40 @@ class FileGrantRepository:
 
         return [uploads.get(ref.id) if ref.kind == FileKind.UPLOAD else tool_files.get(ref.id) for ref in refs]
 
-    def get_content_record(self, *, file_id: str, kind: FileKind) -> FileContentRecord | None:
+    def get_owned_content_record(
+        self,
+        *,
+        context: FileGrantContext,
+        file_id: str,
+        kind: FileKind,
+    ) -> FileContentRecord | None:
+        """Read only if the file and the exact AppDeploy owner both still match."""
+        owner_exists = (
+            select(EndUser.id)
+            .join(App, App.id == EndUser.app_id)
+            .where(
+                EndUser.id == context.end_user_id,
+                EndUser.tenant_id == context.tenant_id,
+                EndUser.app_id == context.app_id,
+                EndUser.type == EndUserType.APP_DEPLOY,
+                App.tenant_id == context.tenant_id,
+            )
+            .exists()
+        )
         with self._session_factory() as session:
             match kind:
                 case FileKind.UPLOAD:
-                    upload_file = session.scalar(select(UploadFile).where(UploadFile.id == file_id).limit(1))
+                    upload_file = session.scalar(
+                        select(UploadFile)
+                        .where(
+                            UploadFile.id == file_id,
+                            UploadFile.tenant_id == context.tenant_id,
+                            UploadFile.created_by_role == CreatorUserRole.END_USER,
+                            UploadFile.created_by == context.end_user_id,
+                            owner_exists,
+                        )
+                        .limit(1)
+                    )
                     if upload_file is None:
                         return None
                     return FileContentRecord(
@@ -125,9 +159,19 @@ class FileGrantRepository:
                         size=upload_file.size,
                         mime_type=upload_file.mime_type,
                         storage_key=upload_file.key,
+                        extension=upload_file.extension,
                     )
                 case FileKind.TOOL:
-                    tool_file = session.scalar(select(ToolFile).where(ToolFile.id == file_id).limit(1))
+                    tool_file = session.scalar(
+                        select(ToolFile)
+                        .where(
+                            ToolFile.id == file_id,
+                            ToolFile.tenant_id == context.tenant_id,
+                            ToolFile.user_id == context.end_user_id,
+                            owner_exists,
+                        )
+                        .limit(1)
+                    )
                     if tool_file is None:
                         return None
                     return FileContentRecord(
@@ -135,6 +179,7 @@ class FileGrantRepository:
                         size=tool_file.size,
                         mime_type=tool_file.mimetype,
                         storage_key=tool_file.file_key,
+                        extension=os.path.splitext(tool_file.name or "")[1].lstrip(".").lower(),
                     )
 
     @staticmethod

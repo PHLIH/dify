@@ -160,7 +160,6 @@ from services.conversation_variable_query import ConversationVariableQuery
 from services.credentials.query import CredentialQuery
 from services.deployment_credential_composition import build_deployment_credential_service
 from services.enterprise.enterprise_service import EnterpriseService
-from services.entities.file_grant_entities import FileGrantLimits
 from services.errors.enterprise import EnterpriseServiceError
 from services.explore_banner_query_service import ExploreBannerQueryService
 from services.feature_query_service import FeatureQueryService
@@ -438,7 +437,6 @@ def _build_file_grant_service(*, database_client: sessionmaker[Session]) -> File
         repository=repository,
         files=FileGrantFileGateway(
             load_end_user=repository.get_end_user,
-            subject_exists=repository.subject_exists,
             file_service=FileService(session_factory=database_client),
             tool_files=ToolFileManager(),
             storage=storage,
@@ -451,15 +449,6 @@ def _build_file_grant_service(*, database_client: sessionmaker[Session]) -> File
             content_token_ttl_seconds=dify_config.FILES_ACCESS_TIMEOUT,
             now=lambda: int(time.time()),
         ),
-        limits=FileGrantLimits(
-            file_size_limit=dify_config.UPLOAD_FILE_SIZE_LIMIT,
-            image_file_size_limit=dify_config.UPLOAD_IMAGE_FILE_SIZE_LIMIT,
-            audio_file_size_limit=dify_config.UPLOAD_AUDIO_FILE_SIZE_LIMIT,
-            video_file_size_limit=dify_config.UPLOAD_VIDEO_FILE_SIZE_LIMIT,
-            workflow_file_upload_limit=dify_config.WORKFLOW_FILE_UPLOAD_LIMIT,
-            batch_count_limit=dify_config.UPLOAD_FILE_BATCH_LIMIT,
-        ),
-        now=lambda: int(time.time()),
     )
 
 

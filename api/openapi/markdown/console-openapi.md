@@ -6390,6 +6390,7 @@ Reset a workflow variable to its default value
 | 200 | Variable reset successfully | **application/json**: [WorkflowDraftVariableResponse](#workflowdraftvariableresponse)<br> |
 | 204 | Variable reset (no content) |  |
 | 404 | Variable not found | **application/json**: [AppNotFoundError](#appnotfounderror)<br>[ErrorResponse](#errorresponse)<br> |
+| 409 | Conflict | **application/json**: [SecretVariableResetUnsupportedError](#secretvariableresetunsupportederror)<br>[ErrorResponse](#errorresponse)<br> |
 | default | Error | **application/json**: [ErrorResponse](#errorresponse)<br> |
 
 ### [GET] /apps/{app_id}/workflows/publish
@@ -14555,6 +14556,7 @@ Update account-level Step-by-step Tour state
 | 200 | Variable reset successfully | **application/json**: [WorkflowDraftVariableResponse](#workflowdraftvariableresponse)<br> |
 | 204 | Variable reset (no content) |  |
 | 404 | Not Found | **application/json**: [PipelineNotFoundError](#pipelinenotfounderror)<br>[ErrorResponse](#errorresponse)<br> |
+| 409 | Conflict | **application/json**: [SecretVariableResetUnsupportedError](#secretvariableresetunsupportederror)<br>[ErrorResponse](#errorresponse)<br> |
 | default | Error | **application/json**: [ErrorResponse](#errorresponse)<br> |
 
 ### [GET] /rag/pipelines/{pipeline_id}/workflows/publish
@@ -15598,6 +15600,7 @@ Reset a draft workflow variable to its default value (snippet scope)
 | 200 | Variable reset successfully | **application/json**: [WorkflowDraftVariableResponse](#workflowdraftvariableresponse)<br> |
 | 204 | Variable reset (no content) |  |
 | 404 | Variable not found | **application/json**: [ErrorResponse](#errorresponse)<br> |
+| 409 | Conflict | **application/json**: [SecretVariableResetUnsupportedError](#secretvariableresetunsupportederror)<br>[ErrorResponse](#errorresponse)<br> |
 | default | Error | **application/json**: [ErrorResponse](#errorresponse)<br> |
 
 ### [GET] /snippets/{snippet_id}/workflows/publish
@@ -39480,6 +39483,14 @@ The Roster Agent package exceeds the size limit.
 | description | string |  | No |
 | title | string |  | No |
 | url | string |  | No |
+
+#### SecretVariableResetUnsupportedError
+
+This Secret variable cannot be restored to its last run value. Rerun the node that produced it to generate a new value.
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| SecretVariableResetUnsupportedError |  | This Secret variable cannot be restored to its last run value. Rerun the node that produced it to generate a new value. |  |
 
 #### SegmentAttachmentResponse
 
